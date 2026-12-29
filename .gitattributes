@@ -1,0 +1,14 @@
+* text=auto
+*.js text eol=lf
+*.mjs text eol=lf
+*.html text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.json text eol=lf
+*.txt text eol=lf
+*.bin binary
+*.jpg binary
+*.mp3 binary
+*.ttf binary
+dist/index.html linguist-generated=true -diff
+src/steps.js linguist-generated=true

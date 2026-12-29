@@ -1,0 +1,22 @@
+{
+  "name": "gigantide",
+  "private": true,
+  "type": "module",
+  "version": "1.3.0",
+  "scripts": {
+    "test": "node --test",
+    "build": "node tools/build.mjs",
+    "serve": "node tools/serve.mjs",
+    "test:browser": "node tools/build.mjs --qa && node tools/check.mjs && node tools/stepcheck.mjs",
+    "balance": "node tools/stats.mjs",
+    "arsenal": "node tools/arsenal.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "iwer": "2.10.0",
+    "playwright-core": "1.66.1"
+  }
+}

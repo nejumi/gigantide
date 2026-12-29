@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#06131a"><link rel="icon" href="data:,"><title>GIGANTIDE　湾岸防衛線</title>
+<style>
+@font-face{font-family:Anton;src:url("{{font}}")}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#06131a;color:#f0f8fa;font:600 16px/1.6 "Hiragino Sans","Noto Sans JP",sans-serif}
+body>canvas{display:block;position:fixed;inset:0;width:100vw;height:100dvh}
+[hidden]{display:none!important}button,input{font:inherit;cursor:pointer}button{color:inherit;border:0;background:transparent;outline-offset:5px}
+#menu{position:fixed;inset:0;background:linear-gradient(90deg,#01090fea,#031219ac 30%,transparent 66%),linear-gradient(0deg,#020d14de,transparent 24%),url("{{cover}}") center center/cover;overflow:auto;z-index:5}
+#menu>div{min-height:100svh;display:flex;flex-direction:column;padding:4.3vh 6vw 4vh}
+header,footer,.row,.spread,.actions,.choice{display:flex;align-items:center;gap:1em}header,footer,.spread{justify-content:space-between}
+header{font:16px Anton;letter-spacing:.23em}header span{display:flex;align-items:center;gap:13px}
+header i{display:block;transform:skewX(-20deg);width:8px;height:22px;background:#ff923b;box-shadow:11px 0 #ff923b,22px 0 #ff923b;margin-right:22px}
+header button,footer button{padding:5px 0 5px 10px;font:bold 14px sans-serif;letter-spacing:.1em}
+main{margin:auto 0;padding:5vh 0;width:min(480px,90vw)}
+h1{margin:0 0 .14em;font:normal min(11vw,17vh) /1.12 Anton;letter-spacing:-.025em;transform:skewX(-6deg);width:max-content;background:linear-gradient(170deg,#fff 24%,#dce5e6 55%,#81969d);background-clip:text;color:transparent}
+h2{display:flex;align-items:center;color:#ffad57;margin:0 0 .82em;font-size:clamp(18px,2.4vh,29px);font-weight:900;letter-spacing:.42em}h2:before{content:'';height:3px;width:55px;background:#ff983b;margin-right:19px}
+p{font-weight:500;margin:.63em 0}main p{font-size:clamp(15px,2vh,18px);text-shadow:0 2px 6px #000;line-height:1.87}
+.actions{gap:13px;margin-top:3.7vh;margin-bottom:2.2vh}
+.act{flex:1;min-height:62px;display:flex;align-items:center;justify-content:center;gap:12px;background:#08202bdf;border:1px solid #abd6e199;font-weight:800;font-size:18px;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+.act.primary{background:#ffa448;border:none;color:#14191e}
+.act:hover{background:#bbf9ff;color:#06222b}.act:disabled{opacity:.67;cursor:progress}svg{width:27px;height:27px;stroke:currentColor;stroke-width:1.7;fill:none}
+#opts{padding:9px 0;display:flex;align-items:center;gap:10px;font-size:15px;color:#d6edf5}
+#summary{font-weight:500;color:#bbd1d9}
+button:hover{color:#75eeff}
+footer{color:#b7c8ce;font-size:14px}#record{font-size:14px;color:#b7c8ce}#record b{font:23px Anton;letter-spacing:.06em;margin-left:12px;color:#fff}
+#tip{color:#ffcd99;font-size:15px;max-width:440px}
+dialog{width:min(560px,94vw);background:#071822fa;color:white;border:1px solid #486270;max-height:92dvh;padding:29px 33px}
+.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}output{font-size:14px;color:#fff;float:right;font-variant-numeric:tabular-nums}
+@media(max-width:500px){.levels{grid-template-columns:1fr;gap:0}}
+dialog::backdrop{background:#0009}h3{margin:0;font-size:25px}
+h4{font-size:16px;color:#80ebff;margin:24px 0 8px}.choice{gap:6px;flex-wrap:wrap}
+.choice button{padding:11px 9px;background:#172f3a;flex:1;text-wrap:nowrap;font-size:15px}.choice button[aria-pressed=true]{background:#75def3;color:#05131a}input{width:100%;accent-color:#ff973c}#help p,dialog small{color:#d4e5ee;font-size:15px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 sans-serif}
+#play{position:fixed;inset:auto 0 0;z-index:3;pointer-events:none;display:flex;justify-content:center;padding:12px;gap:13px}
+#play button{background:#021421db;border:1px solid #7da8b6;color:#fff;padding:8px 22px;pointer-events:all}
+#play button:first-child{color:#121619;background:#ffb65b;border:none}#pause{position:fixed;top:3vh;right:2vw;z-index:3;font-weight:700;background:#06141ec7;border:1px solid #80a8b6;padding:7px 14px}
+@media(max-width:720px){#menu{background-position:66% center}#menu>div{background:linear-gradient(0deg,#051015 9%,#04141cc2 43%,transparent 78%);padding:3vh 5vw}main{margin:auto 0 0;padding-bottom:2.8vh}h1{font-size:19vw}h2{font-size:17px}.act{font-size:16px;gap:7px;min-height:54px}#opts,#record,footer button{font-size:13px}.actions{margin:15px 0}.act svg{width:21px}#summary{font-size:12px}header{font-size:12px}}
+</style></head><body>
+<div id="menu"><div>
+<header><span><i></i> TOKYO BAY &nbsp; / &nbsp; 2091</span><button data-open="help">遊び方</button></header>
+<main>
+<h1>GIGAN<span style="background:linear-gradient(170deg,#ffcb79 10%,#ff9436 58%,#eb530d 98%);background-clip:text">TIDE</span></h1><h2>湾岸防衛線</h2>
+<p>左右に踏み出し、撃つレーンを選べ。<br>補給箱をゼロまで撃ち抜き、巨神を迎え撃て。</p>
+<div class="actions"><button class="act primary" id="vr" disabled><svg viewBox="0 0 24 24"><path d="M2 7q0-2 3-2h14q3 0 3 3v8q0 3-3 3h-3l-4-4-4 4H5q-3 0-3-3Z"/><circle cx="7" cy="11" r="2"/><circle cx="17" cy="11" r="2"/></svg>VRで出撃</button>
+<button class="act" id="pc" disabled><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 18v3m-5 0h10"/></svg>PCで出撃</button></div>
+<button id="opts" data-open="settings"><svg viewBox="0 0 24 24"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>出撃設定　<span id="summary"></span></button>
+<div id="tip" role="status">戦場を読み込み中…</div></main>
+<footer><div id="record">自己ベスト<b>000000</b></div><button data-open="credits">クレジット</button></footer></div></div>
+<dialog id="sheet"><div class="spread"><h3 id="heading"></h3><button id="close">閉じる　×</button></div>
+<section id="settings">
+<h4>難易度</h4><div class="choice" id="mode"></div>
+<h4>VRで中央から左右に移る距離</h4><div class="choice" id="width"></div>
+<small>周囲を空け、境界の内側で無理なく動ける幅にしてください。</small>
+<h4>開始地点</h4><div class="choice" id="level"></div>
+<h4>描画</h4><div class="choice" id="quality"></div>
+<div class="levels"><div><h4><label for="volume">全体音量</label><output for="volume" id="volumeOut"></output></h4><input type="range" min="0" max="100" id="volume"></div><div><h4><label for="music">BGM</label><output for="music" id="musicOut"></output></h4><input type="range" min="0" max="100" id="music"></div><div><h4><label for="haptics">VR振動</label><output for="haptics" id="hapticsOut"></output></h4><input type="range" min="0" max="100" id="haptics"></div></div>
+</section>
+<section id="help">
+<h4>01　射線を切り替える</h4><p>Questでは境界と床を確認し、中央で正面を向いてA。練習では左・中央・右・中央とゆっくり移ります。向きやスティックでは切り替わりません。PCでは A・D または左右キーを押し続け、離すと中央です。ドラッグで見回し、C で正面に戻します。</p>
+<h4>02　撃破か、補給か</h4><p>射撃と照準は自動です。赤い目の敵が防衛線に達すると耐久が減ります。補給の制限時間はその波で共通です。数字の下の線が消える前にゼロまで撃つと、上の装備が降り、時間と火力に余裕があれば新しい装備が上段に入ります。別の列から戻っても削った分は残ります。</p>
+<p>増員と倍増で最大12人。バルカンは高速連射、レールガンは貫通、電撃砲は別の列にも連鎖します。散弾砲は同じ列に最大5体、炸裂砲は爆風で隣の列にも届きます。熱線砲と電撃砲は盾を貫通。熱線砲は同じ列を撃ち続けると出力が上がります。戦車は23m以内の敵と巨神を補給中にも自動で砲撃します。群れを倒しても橋の先から後続が来ます。</p><p>水色の盾には電撃か熱線、桃色の分裂種には範囲攻撃。紫の冠は周りの敵を加速させます。</p>
+<h4>03　巨神の一撃を避ける</h4><p>赤くなった列を離れ、警告が消えるまで待つと超連射。時間内に巨神を倒し、次の戦場の初期装備を選びます。</p>
+<h4>休憩する</h4><p>B で一時停止、停止中の X で中央と正面を再設定。Y 長押しでタイトルへ。PCでは P で停止、Esc で終了です。無理に走らず、違和感があればすぐ中止してください。</p></section>
+<section id="credits"><pre>{{license}}</pre></section>
+</dialog><button id="pause" hidden>Ⅱ　停止</button><div id="play" hidden><button id="again">続ける</button><button id="leave">タイトルに戻る</button></div>
+<script>{{data}}</script><script>{{js}}</script></body></html>
