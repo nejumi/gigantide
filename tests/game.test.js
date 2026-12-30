@@ -160,3 +160,41 @@ test('The supporting tank waits for the column to reach its field of fire',()=>{
  g.spawn(0,0,0,26,3,4,1);tick(g,.63,0);assert.equal(g.kills,0)
  tick(g,.58,0);assert.equal(g.kills,1)
 })
+test('Every scheduled and reserve column spawns targetable enemies on all difficulties',()=>{
+ for(const mode of [0,1,2])for(const part of [0,1]){
+  const g=new Game(()=>{},mode)
+  g.start();g.part=part;g.row=g.rows.length-1;g.load()
+  for(const extra of [false,false,true]){
+   g.units=[];g.column(extra)
+   assert(g.units.length>0)
+   for(const u of g.units){
+    assert(Number.isFinite(u.hp)&&u.hp>0,'invalid HP for reinforcement type '+u.type)
+    assert.equal(u.max,u.hp)
+   }
+   if(extra)assert.equal(g.units.at(-1).type,6)
+  }
+ }
+})
+test('The last reserve shield bearer stays shootable after supply expiry and dies before sector clear',()=>{
+ for(const hz of [72,90]){
+  const events=[]
+  const g=new Game((k,v)=>events.push([k,v?.id]))
+  g.start();g.part=1;g.row=g.rows.length-1;g.load()
+  // Both scheduled columns have fallen. Leave just enough time for a final reserve.
+  g.units=[];g.follow=2;g.reservesSent=1;g.elapsed=g.duration-2.3
+  tick(g,2.4,-1,hz)
+  assert.equal(g.reservesSent,2)
+  const tail=g.units.at(-1),count=g.units.length
+  assert.equal(tail.type,6)
+  assert(g.crates.every(c=>!c.hp&&!c.reserve))
+  assert.equal(g.state,'run')
+  tick(g,6,tail.lane,hz)
+  for(const kind of ['shot','crack','kill'])assert(events.some(([k,id])=>k===kind&&id===tail.id),kind)
+  assert.equal(g.kills,count)
+  assert.equal(g.units.length,0)
+  assert.equal(g.state,'break')
+  assert.equal(events.filter(([k])=>k==='finish').length,1)
+  assert(!events.some(([k])=>k==='damage'))
+  assert.equal(events.at(-1)[0],'finish')
+ }
+})

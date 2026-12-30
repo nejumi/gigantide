@@ -190,7 +190,8 @@ export class Game {
    const offset=(i-(count-1)*.5)*.782
    const d=d0+this.rng()*1.6+(extra?2.37:1.18)*i
    const speed=(d-3.1)/(this.duration*((late?.79:.74)+i*.042))*(type===1?1.14:1)
-   this.spawn(type,this.threat,offset,d,speed,[2.2,2.1,4.6][type]*this.coeff*(1+this.part*.31),type===1?.89:1)
+   // Column types are sparse. The last reserve carries a shield (type 6).
+   this.spawn(type,this.threat,offset,d,speed,{0:2.2,1:2.1,2:4.6,6:5.5}[type]*this.coeff*(1+this.part*.31),type===1?.89:1)
   }
   this.emit('column',count)
  }
