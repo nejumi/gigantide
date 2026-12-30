@@ -1,3 +1,4 @@
+import {uniformMaterial} from './figures.js'
 import * as T from 'three'
 import {Builder,surface} from './mesh.js'
 import {upgrades,colors,gun,countGain,reserveHeight,cap} from './game.js'
@@ -73,11 +74,11 @@ export function cargo(root,env,models){
  const lit=surface(env.U,true),props={...models,frame:frame()},batches={}
  for(const k of ['heal','emp','shield','freeze','boost','rapid'])props[k]=accessory(k)
  const tmp=new T.Object3D(),parent=new T.Object3D(),tone=new T.Color(),place=new T.Matrix4()
- function batch(key,geo,material=lit,n=4){
+ function batch(key,geo,material=lit,n=8){
   let m=batches[key]=new T.InstancedMesh(geo,material,n)
   m.frustumCulled=false;m.count=0;root.add(m)
  }
- for(const k of Object.keys(props))if(k!=='guns')batch(k,props[k],k==='frame'||k==='box'?env.mat:lit,k==='man'?24:4)
+ for(const k of Object.keys(props))if(k!=='guns')batch(k,props[k],k==='man'?uniformMaterial(env.U,true):k==='frame'||k==='box'?env.mat:lit,k==='man'?48:8)
  models.guns.forEach((geo,i)=>batch('w'+i,geo))
  const glow=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:env.U,vertexShader:`
  varying vec2 v;varying vec3 c;
@@ -102,7 +103,25 @@ export function cargo(root,env,models){
   place.multiplyMatrices(parent.matrix,tmp.matrix)
   b.setMatrixAt(b.count,place);if(tint)b.setColorAt(b.count,tint);b.count++
  }
- return (g,pos)=>{
+ function model(k,lane,time,now,bob,gain){
+  const j=gun[k]
+    if(j){
+     const angle=(lane<0?-1:1)*(1.95+.36*Math.sin(time)),s=j===1?2.59:2.73
+     const xx=Math.sin(angle)*.189*s,zz=Math.cos(angle)*.189*s
+     put('w'+j,xx,2.788+bob,zz,s,s,s,angle,.201,.068)
+     if(j===1)put('spin',xx,2.788+bob,zz,s,s,s,angle,.201,now*5+.068)
+    }else if(k==='tank'){
+     const s=.488,ang=(lane>0?1:-1)*(2.268+.28*Math.cos(time))
+     put(k,.43*Math.sin(ang),1.92+bob,.43*Math.cos(ang),s,s,s,ang,-.116)
+    }else if(['pair','squad','double'].includes(k)){
+     let n=Math.max(1,gain),s=n<=2?1.134:n<=4?.882:.718,cols=Math.min(n,n>4?5:4)
+     for(let i=0;i<n;i++){
+      let row=Math.floor(i/cols),x=(i%cols-(Math.min(n-row*cols,cols)-1)/2)*(n<=2?1.15:n<=4?.742:.581)
+      put('man',x,1.64+.477*row,.144-.66*row,s,s,s,pi-.36*x+.094*Math.sin(time+i),.016*Math.sin(time*4+i))
+     }
+    }else put(k,0,1.78+bob,0,1.07,1.07,1.07,pi+.46*Math.sin(time))
+ }
+ return (g,pos,flights)=>{
   for(const k in batches)batches[k].count=0
   let idx=0
   // Slots on the crates are reused by the HUD, keeping numbers fixed to their mating surfaces.
@@ -117,7 +136,7 @@ export function cargo(root,env,models){
     const a=Math.atan2(pos.x-x,pos.z-z),scale=(1-.099*t)*(1-.945*travel)*(open?1-.96*cap((dt-.16)/.18,0,1):1)
     const slot=item.slot??={};Object.assign(slot,{x,y,z,a,scale,rear:t>.1})
     parent.position.set(x,y,z);parent.rotation.set(0,a,0);parent.scale.setScalar(scale);parent.updateMatrix()
-    const k=item.kind,j=gun[k],now=g.time,shine=item.hit>0?1.58:1
+    const k=item.kind,now=g.time,shine=item.hit>0?1.58:1
     tone.set(colors[upgrades[k][1]]).multiplyScalar(shine)
     put('box',0,.049,0,1.16,1,1.111)
     put('frame',0,0,0,1,1,1)
@@ -134,22 +153,20 @@ export function cargo(root,env,models){
      const v=(i*.357+now*.44)%1
      put('trim',(i%2?-1:1)*(1.24+.29*Math.sin(i*3.72+now)),1.63+v*1.88,-.38,.018,.1*(1-v),.024,0,0,0,tone)
     }
-    if(j){
-     const angle=(c.lane<0?-1:1)*(1.95+.36*Math.sin(time)),s=j===1?2.59:2.73
-     const xx=Math.sin(angle)*.189*s,zz=Math.cos(angle)*.189*s
-     put('w'+j,xx,2.788+bob,zz,s,s,s,angle,.201,.068)
-     if(j===1)put('spin',xx,2.788+bob,zz,s,s,s,angle,.201,now*5+.068)
-    }else if(k==='tank'){
-     const s=.488,ang=(c.lane>0?1:-1)*(2.268+.28*Math.cos(time))
-     put(k,.43*Math.sin(ang),1.92+bob,.43*Math.cos(ang),s,s,s,ang,-.116)
-    }else if(['pair','squad','double'].includes(k)){
-     let n=Math.max(1,countGain(k,g.team)),s=n<=2?1.134:n<=4?.882:.718,cols=Math.min(n,n>4?5:4)
-     for(let i=0;i<n;i++){
-      let row=Math.floor(i/cols),x=(i%cols-(Math.min(n-row*cols,cols)-1)/2)*(n<=2?1.15:n<=4?.742:.581)
-      put('man',x,1.64+.477*row,.144-.66*row,s,s,s,pi-.36*x+.094*Math.sin(time+i),.016*Math.sin(time*4+i))
-     }
-    }else put(k,0,1.78+bob,0,1.07,1.07,1.07,pi+.46*Math.sin(time))
+    item.turn=time
+    model(k,c.lane,time,now,bob,countGain(k,g.team))
    }
+  }
+  // Use the very same prop, angle and bob phase right through lift-off.
+  for(const r of flights){
+   if(r.shown)continue
+   const t=r.t,scale=(1-.96*t*t)*(1-.44*t)
+   parent.position.copy(r.head);parent.scale.setScalar(scale)
+   parent.rotation.set(.13*Math.sin(t*pi),r.angle*(1-t)+t*(r.lane||1)*.37,.29*Math.sin(t*pi),'YXZ')
+   parent.updateMatrix()
+   parent.position.add(tmp.position.set(0,-2.62*scale,0).applyQuaternion(parent.quaternion))
+   parent.updateMatrix()
+   model(r.kind,r.lane,r.turn+t*.93,g.time,.084*Math.sin(r.turn*2.22),r.n)
   }
   for(const k in batches){
    let m=batches[k];m.visible=m.count>0

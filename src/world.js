@@ -1,10 +1,11 @@
 import * as T from 'three'
 import {Builder,surface,vec} from './mesh.js'
-import {random,W} from './game.js'
+import {district} from './city.js'
+import {random,W,themes} from './game.js'
 const environment=`
  uniform sampler2D panorama;
  uniform vec3 fogCol,rimCol,fillCol;
- uniform float site, time;
+ uniform float site, time, city, lite;
  vec3 sky(vec3 dir){
   dir=normalize(dir);
   float x=atan(dir.x,-dir.z)/3.35+.49;
@@ -12,6 +13,10 @@ const environment=`
   vec2 uv=vec2(1.-abs(mod(x,2.)-1.),clamp(y,.009,.989));
   if(site>0.)uv.y=(uv.y+3.-site)/3.;
   vec3 v=texture2D(panorama,uv).rgb;
+  if(city==1.||city==3.){
+   vec3 dusk=mix(vec3(.011,.021,.043),vec3(.114,.18,.262),exp(-max(dir.y,0.)*4.));
+   return dusk+vec3(.56,.72,.91)*v.g*(city==3.?.058:.13);
+  }
   v=mix(v,fillCol*.17,smoothstep(.90,1.34,y));
   return mix(v,fogCol*.24,smoothstep(.002,.51,-y));
  }
@@ -19,6 +24,11 @@ const environment=`
 const pv=`varying vec3 v;void main(){v=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);}`
 const road=environment+`
  uniform sampler2D asphalt,norm;
+ float zebra(vec2 p,float span){
+  float w=min(.24,fwidth(p.y)*.79+.018);
+  float band=1.-smoothstep(.238-w,.238+w,abs(fract(p.y*.74)-.5));
+  return band*(1.-smoothstep(3.92,3.99,abs(p.x)))*(1.-step(span,abs(p.y)));
+ }
  uniform float lane,alert,second,mark,flash,shock;
  varying vec3 v;
  void main(){
@@ -26,7 +36,7 @@ const road=environment+`
   vec2 uv=v.xz*.115;
   vec3 alb=texture2D(asphalt,uv).rgb;
   vec3 nn=texture2D(norm,uv).rgb*2.-1.;
-  float h=texture2D(asphalt,uv*.27).r;
+  float h=lite>.5?alb.r:texture2D(asphalt,uv*.27).r;
   float puddle=smoothstep(.31,.47,h);
   vec3 n=normalize(vec3(nn.x*.28,1.,nn.y*.28)*(1.-puddle*.8)+vec3(0,puddle,0));
   vec3 ref=reflect(-eye,n);
@@ -42,11 +52,34 @@ const road=environment+`
   float wear=smoothstep(.14,.33,alb.r);
   vec3 color=alb*vec3(.405,.5,.574)*(.46+.64*max(0.,n.y))*(1.-.44*puddle);
   color+=paint*wear*mix(vec3(.61,.53,.44),vec3(.96,.56,.16),step(6.,x));
-  float spec=pow(1.-abs(eye.y),3.);
+  float spec=1.-abs(eye.y);spec=spec*spec*spec;
   color+=env*(.1+spec*.36+puddle*.27)*(.45+1.65*alb.r);
   color+=rimCol*pow(max(0.,dot(normalize(vec3(.31,.19,-1.)),ref)),110.)*.6;
-  color*=1.-.44*smoothstep(6.66,8.,x);
-  if(v.z< -1.45&&v.z> -24.){
+  if(city==1.||city==3.){
+   float a=ref.x+nn.x*.12;
+   vec3 glint=mix(vec3(.94,.61,.32),vec3(.37,.58,.77),smoothstep(-.46,.55,cos(a*27.)));
+   color=color*.86+glint*(.13+puddle*.51)*(.37+nn.y*.43+alb.r)*(.56+.44*sin(a*82.));
+  }
+  if(city==1.){
+   vec2 p=v.xz+vec2(0.,23.);
+   mat2 R=mat2(.755,-.656,.656,.755);
+   vec2 u=R*p;
+   float stripes=max(zebra(p,15.),max(zebra(vec2(abs(u.x)-18.,u.y),12.),zebra(vec2(abs(u.y)-18.,u.x),12.)));
+   color+=stripes*(.084+.43*wear)*vec3(.7,.83,.94);
+  }
+  if(city==2.){
+   vec2 p=fract(v.xz*vec2(.68,1.13));
+   float mortar=step(.025,min(p.x,p.y));
+   color=mix(color,vec3(.53,.435,.37)*(.58+.41*mortar)+alb*.43+env*.12,smoothstep(6.6,7.01,x));
+  }
+  if(city==3.){
+   color*=vec3(.71,.87,.96);
+   color+=vec3(.98,.482,.13)*exp(-abs(edge-.439)*13.)*.49;
+   color*=1.-.35*step(.962,fract(v.z*1.19));
+   edge=abs(edge-.455);
+  }
+  if(city==0.||city>=4.)color*=1.-.44*smoothstep(6.66,8.,x);
+  if(x<6.935&&v.z< -1.45&&v.z> -24.){
    float aug=exp(-edge*4.1)*.58+exp(-edge*33.)*2.;
    color+=neon*aug*max(selected,warn)*(.18+alb.r);
    float a=abs(v.x-cell*4.55);
@@ -57,13 +90,13 @@ const road=environment+`
    color+=vec3(1.,.17,.035)*t*exp(-edge*2.3)*.35;
   }
   color+=rimCol*flash*max(0.,1.-d*.22)*.34;
-  color=mix(color,fogCol,1.-exp(-.00042*d*d));
+  color=mix(color,fogCol,city<4.?1.-exp(-.0078*d):1.-exp(-.00042*d*d));
   gl_FragColor=vec4(color,1.);
  }`
-function bridge(site){
- const b=new Builder(),r=random(144+site)
+function bridge(site,place){
+ const old=place>=4,b=new Builder(!old),r=random(144+site)
  const concrete=site===2?0xb7bec5:0x747d7e,iron=[0x613633,0x334456,0x46515b,0x4c3e39][site],dark=0x222932,steel=0x84919a
- for(let s of [-1,1]){
+ if(old||!place)for(let s of [-1,1]){
   const X=s*8.25
   if(site===1){
     // A parallel illuminated expressway, vertical signs and rooftop beacons.
@@ -110,7 +143,7 @@ function bridge(site){
    b.box(X-s*.42,.21,z,.019,.176,3.9,0x25282b)
    for(let j=-3;j<4;j++)b.box(X-s*.433,.212,z+j*.54,.018,.172,.205,0xe69a31,[.49,0,0])
    let y=1.57+.011*(z-2)**2
-   if(site%2===0){
+   if(old&&site%2===0){
     const h=1.57+.011*(z-6.05)**2
     b.bar([X,y,z],[X,h,z-4.05],.158,iron,.158,.64,9)
     b.bar([X,.69,z],[X,y,z],.052,dark,.052,.57,6)
@@ -126,7 +159,7 @@ function bridge(site){
     b.box(x,1.52,z,.175,.19,.175,0xff4928,null,0,2)
    }
   }
-  for(let z of [-43,29]){
+  if(old)for(let z of [-43,29]){
    let x=s*8.72
    b.box(x,12,z,2.38,31,3.66,iron,null,.23)
    b.box(x,12,z+1.78,1.65,30,.22,dark)
@@ -150,7 +183,7 @@ function bridge(site){
    b.box(x,y*.3,z,.024+r()*.15,.025+y,.11+r()*.25,r()<.17?0x9e643a:dark,[r(),r(),r()])
   }
  }
- for(let z of [-36,23]){
+ if(old)for(let z of [-36,23]){
   for(let x of [-6.8,6.8])b.box(x,4,z,.31,8,.41,steel)
   b.box(0,7.94,z,14,.2,.34,dark)
   b.box(0,8.87,z,14,.17,.39,dark)
@@ -174,15 +207,28 @@ function bridge(site){
  return b.build()
 }
 export function world(root,tex){
- const U={};for(const [k,v] of Object.entries({metal:tex.metal,patina:tex.patina,skin:tex.hide,asphalt:tex.diff,norm:tex.nor_gl,panorama:tex.bay,shock:0,time:0,lane:0,mark:0,flash:0,freeze:0,alert:-2,second:9,site:0,core:vec(1,.32,.025),fogCol:vec(.85,.55,.34),rimCol:vec(1,.63,.34),fillCol:vec(.51,.75,1)}))U[k]={value:v}
+ const U={};for(const [k,v] of Object.entries({outfit:tex.outfit,guard:tex.guard,titan:tex.titan,infected:tex.infected,thorax:tex.core,canal:tex.canal,station:tex.station,metal:tex.metal,patina:tex.patina,skin:tex.hide,asphalt:tex.diff,norm:tex.nor_gl,panorama:tex.bay,shock:0,time:0,lane:0,mark:0,flash:0,freeze:0,alert:-2,second:9,site:0,city:-1,lite:0,core:vec(1,.32,.025),fogCol:vec(.85,.55,.34),rimCol:vec(1,.63,.34),fillCol:vec(.51,.75,1)}))U[k]={value:v}
  const mat=surface(U)
- const skybox=new T.Mesh(new T.SphereGeometry(210,44,24),new T.ShaderMaterial({uniforms:U,vertexShader:pv,fragmentShader:environment+`
+ const skybox=new T.Mesh(new T.SphereGeometry(490,44,24),new T.ShaderMaterial({uniforms:U,vertexShader:pv,fragmentShader:environment+`
  varying vec3 v;
  void main(){gl_FragColor=vec4(sky(v-cameraPosition),1.);}`,side:T.BackSide,depthWrite:false}))
  skybox.renderOrder=4
- const plane=new T.Mesh(new T.PlaneGeometry(17.5,174),new T.ShaderMaterial({uniforms:U,vertexShader:pv,fragmentShader:road}))
+ // The canal has real openings for the water. No per-fragment discard
+ // in the shared road shader, so the other stages can still use early depth.
+ const flat=new T.PlaneGeometry(1,1),piers=new T.BufferGeometry()
+ const verts=[],faces=[]
+ function rect(x,z,w,d){
+  const k=verts.length/3
+  for(const a of [-1,1])for(const side of [-1,1])verts.push(x+side*w/2,-z+a*d/2,0)
+  faces.push(k,k+1,k+2,k+1,k+3,k+2)
+ }
+ rect(0,24,15,52.8)
+ for(const x of [-W,0,W])rect(x,-23.2,3.732,41.6)
+ piers.setAttribute('position',new T.Float32BufferAttribute(verts,3));piers.setIndex(faces)
+ const plane=new T.Mesh(flat,new T.ShaderMaterial({uniforms:U,vertexShader:pv,fragmentShader:road}))
  plane.rotation.x=-Math.PI/2;plane.position.z=-32
- const structure=new T.Mesh(bridge(0),mat)
+ const structure=new T.Mesh(new T.BufferGeometry(),mat)
+ const city=district(root,tex,U)
  root.add(skybox,plane,structure)
  const shadows=new T.InstancedMesh(new T.PlaneGeometry(),new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:`
  varying vec2 st;void main(){st=uv;gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);}
@@ -193,17 +239,31 @@ export function world(root,tex){
   o.rotation.set(-Math.PI/2,0,angle);o.position.set(x,.012,z);o.scale.set(w,d,1);o.updateMatrix()
   shadows.setMatrixAt(shadows.count++,o.matrix)
  }
- function stage(i){
-  if(U.site.value!==i){structure.geometry.dispose();structure.geometry=bridge(i)}
+ function stage(place){
+  if(U.city.value===place)return
+  const i=themes[place]
+  U.city.value=place
+  structure.geometry.dispose();structure.geometry=bridge(i,place)
+  plane.geometry=place===3?piers:flat
+  plane.position.z=place===3?0:-32
+  plane.scale.set([25,160,196,1][place]||17.5,place===3?1:place===0?348:place<4?236:174,1)
+  city.build(place)
   U.site.value=i;U.panorama.value=i?tex.worlds:tex.bay
   U.core.value.fromArray([[1,.26,.016],[.72,.14,1],[.044,.81,1],[1,.08,.028]][i])
   U.fogCol.value.fromArray([[.77,.506,.325],[.224,.198,.426],[.674,.766,.86],[.55,.25,.154]][i])
   U.rimCol.value.fromArray([[1,.58,.257],[.942,.259,.668],[.99,.855,.754],[1,.248,.08]][i])
-  U.fillCol.value.fromArray([[.535,.776,.986],[.23,.72,1],[.664,.85,1],[.631,.65,.78]][i])
+  if(place===2)U.fogCol.value.set(.75,.583,.505)
+  if(place===1||place===3){
+   U.fogCol.value.set(.142,.19,.243)
+   U.rimCol.value.set(.914,.574,.312)
+  }
+  U.fillCol.value.fromArray([[.535,.776,.986],[.42,.716,.94],[.664,.85,1],[.631,.65,.78]][i])
  }
- function update(g,flash){
+ function update(g,flash,low){
+  U.lite.value=+low;city.detail(low)
   U.lane.value=g.lane;U.shock.value=g.warning?.left??0;U.time.value=g.time;U.mark.value=g.threat;U.second.value=g.warning?.other??9;U.alert.value=g.warning?.lane??-2;U.freeze.value=+(g.frozen>0);U.flash.value=flash
   shadows.count=0
+  if(g.place===2)for(const s of [-1,1])for(let j=0;j<10;j++)shadow(s*(16+4.77*j),-16-j*6.18,12,7,.4)
   for(const u of g.units){
    const k=u.scale*(u.type===5?.69:1)
    shadow(u.x,u.z,k*1.93,k*1.34)

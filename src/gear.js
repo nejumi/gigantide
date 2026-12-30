@@ -1,3 +1,4 @@
+import {uniformMaterial} from './figures.js'
 import * as T from 'three'
 import {Builder,vec,surface} from './mesh.js'
 import {W,cap} from './game.js'
@@ -122,62 +123,6 @@ function rotor(fast=false){
  }
  return b.build()
 }
-function soldier(fast=false){
- const b=new Builder(fast)
- b.box(0,1.107,.068,.389,.369,.257,black,[.13,0,0],.064)
- b.box(0,1.361,0,.455,.43,.295,carbon,[.18,0,0],.086)
- b.box(0,1.37,.173,.332,.417,.166,gun,[.2,0,0],.054)
- b.box(0,1.349,.249,.263,.311,.051,black,[.2,0,0],.017)
- for(let i=0;i<3;i++)b.box(0,1.259+i*.049,.259+i*.009,.18,.017,.02,cyan,[.2,0,0],0,2)
- b.bar([0,1.415,-.047],[0,1.658,-.085],.129,black,.103)
- b.bar([0,1.528,-.05],[0,1.59,-.061],.155,gun,.137)
- b.orb(0,1.657,-.106,.128,.151,.148,black)
- b.orb(0,1.723,-.109,.154,.141,.169,blue,[.21,0,0],.72,12)
- b.box(0,1.691,-.185,.288,.096,.173,black,null,.04)
- b.box(0,1.701,-.257,.256,.056,.037,cyan,null,.01,1.2)
- b.box(0,1.718,.05,.122,.023,.015,cyan,[.16,0,0],0,2)
- for(let s of [-1,1]){
-  b.box(s*.102,1.752,-.09,.045,.049,.287,carbon,[-.08,0,0])
-  for(let j=0;j<3;j++){
-   b.box(.131*s,1.737,-.156+j*.04,.016,.063,.021,gun,[.05,0,-.24*s])
-   b.box(.242*s,1.393-j*.028,.044,.137,.018,.164,black,[.1,0,0])
-   b.box(.057*s,1.112,.198+j*.006,.07,.078,.014,carbon)
-  }
-  b.box(.142*s,1.686,-.09,.051,.116,.083,gun,null,.02)
-  b.box(.147*s,1.692,-.09,.056,.018,.058,cyan,null,0,2)
-  b.box(s*.094,1.521,.281,.114,.065,.016,gun)
-  for(let j=0;j<4;j++){
-   b.box(.135*s,1.26+j*.066,.261+j*.013,.041,.05,.027,gun)
-   b.box(.08*s,1.018+j*.028,.18,.13,.011,.016,alloy)
-  }
-  b.box(.17*s,1.44,.154,.058,.31,.088,black,[.28,0,.11*s])
-  b.box(.17*s,1.43,.203,.039,.091,.011,0xa3794d,[.28,0,.11*s])
-  b.box(.194*s,1.37,.07,.063,.34,.23,blue,[.18,0,0],.018)
-  b.box(.196*s,1.155,.011,.068,.171,.172,gun,null,.018)
-  const elbow=[.293*s,1.247,-.123],hand=[.13,1.444,s===1?-.3:-.49]
-  let knee=[.188*s,.568,-.14+.17*s],foot=[.239*s,.121,.18+.22*s]
-  b.bar([.111*s,1.031,.056],knee,.12,carbon,.087,.02,8)
-  b.bar(knee,foot,.083,gun,.069,.24,8)
-  b.box(foot[0],.089,foot[2]-.047,.173,.164,.309,black,null,.03)
-  b.bar([s*.242,1.491,-.027],elbow,.101,carbon,.079,.24,9)
-  b.bar([s*.29,1.276,-.124],hand,.083,gun,.052,.46,8)
-  b.orb(...elbow,.082,.078,.084,black,null,.3,7)
-  b.box(.206*s,.79,.072+.095*s,.111,.19,.195,carbon,[s*-.21,0,s*.12],.018)
-  b.box(.21*s,.834,.157+.095*s,.113,.06,.068,gun,[s*-.21,0,s*.12])
-  b.bar([s*.218,.286,.11+.206*s],foot,.095,black,.092,.1,8)
-  b.orb(...knee,.102,.117,.113,blue,null,.6,7)
-  b.box(.17*s,.811,.02,.127,.06,.196,black)
-  b.bar([s*.227,1.46,-.003],elbow,.093,carbon,.067,.1,8)
-  b.orb(.233*s,1.467,-.013,.105,.121,.138,blue,null,.56,8)
-  b.box(.307*s,1.46,-.014,.045,.044,.165,orange,[0,0,s*.21])
-  b.bar(elbow,hand,.072,gun,.049,.4,8);b.orb(...hand,.06,.068,.067,black,null,.1,7)
- }
- b.box(.144,1.496,-.329,.103,.126,.564,carbon)
- b.bar([.144,1.505,-.5],[.144,1.505,-.792],.033,black)
- b.box(.144,1.589,-.323,.079,.089,.206,black)
- b.box(-.142,1.66,.16,.014,.51,.014,black)
- return b.build()
-}
 function tank(fast=false){
  const b=new Builder(fast),olive=0x4c605f
  b.box(0,.743,0,2.58,.727,4.58,carbon,null,.17)
@@ -233,9 +178,9 @@ function supply(){
  }
  return b.build()
 }
-export function gear(root,env){
+export function gear(root,env,[man,scout]){
  const mesh=g=>{const o=new T.Mesh(g,env.mat);root.add(o);return o}
- const guns=[0,1,2,3,4,5,6].map(i=>weapon(i)),main=mesh(guns[0]),spin=mesh(rotor()),man=soldier(),armor=tank(),tmp=new T.Object3D()
+ const guns=[0,1,2,3,4,5,6].map(i=>weapon(i)),main=mesh(guns[0]),spin=mesh(rotor()),armor=tank(),tmp=new T.Object3D()
  main.add(spin)
  // A travelling edge light on the new loadout, entirely in object space.
  const charged=surface({...env.U,boostLight:{value:0},chargeTint:{value:new T.Color()}})
@@ -249,30 +194,36 @@ export function gear(root,env){
   charged.uniforms.boostLight.value=cap(t,0,1)
   if(color)charged.uniforms.chargeTint.value.set(color).convertLinearToSRGB()
  }
- const allies=new T.InstancedMesh(man,env.mat,11),support=mesh(armor)
+ const allies=new T.InstancedMesh(man,uniformMaterial(env.U),11),support=mesh(armor)
  allies.frustumCulled=false;root.add(allies)
- const supplies=cargo(root,env,{man:soldier(true),tank:tank(true),box:supply(true),guns:guns.map((_,i)=>weapon(i,true)),spin:rotor(true)})
- const origins=[],muzzle=vec(),target=vec(),base=vec(),turret=vec()
+ const supplies=cargo(root,env,{man:scout,tank:tank(true),box:supply(true),guns:guns.map((_,i)=>weapon(i,true)),spin:rotor(true)})
+ const flights=[],origins=[],muzzle=vec(),target=vec(),base=vec(),turret=vec()
  const gunVec=vec(),end=vec(),up=vec(0,0,-1)
  function update(g,pos,dt,flash){
   let aim=g.nearest(g.lane)||g.crates.find(c=>c.hp&&c.lane===g.lane)
   target.set(aim?.x??g.lane*W,aim?.y??1.4,aim?.z??-19)
   main.visible=g.state!=='ready'
-  main.geometry=guns[g.gun]
+  const inTransit=flights.find(r=>!r.shown&&r.weapon)
+  const equip=inTransit?inTransit.previous:g.gun
+  main.geometry=guns[equip]
   base.set(pos.x+.302,pos.y-(g.gun===1?.405:.343),pos.z-.523+flash*.034)
   main.position.copy(base)
   gunVec.copy(target).sub(base).normalize()
   main.quaternion.slerp(tmp.quaternion.setFromUnitVectors(up,gunVec),1-Math.exp(-dt*24))
-  spin.visible=g.gun===1;spin.rotation.z+=dt*(flash?14:1)
+  spin.visible=equip===1;spin.rotation.z+=dt*(flash?14:1)
   muzzle.set(0,0,-[.56,.82,.67,.67,.76,.8,.76][g.gun]).applyQuaternion(main.quaternion).add(base)
-  allies.count=g.team-1
-  for(let i=0;i<allies.count;i++){
+  // Damage is earned on the opening shot. The new models materialise on arrival.
+  const forming=flights.find(r=>r.squad&&!r.shown)
+  allies.count=forming?forming.first:g.team-1
+  const light=env.U.lite.value
+  allies.geometry=light||allies.count>6?scout:man
+  for(let i=0;i<g.team-1;i++){
    const s=i%2===0?-1:1,k=i>>1
    const x=s*(1.84+k*.71),z=-2.18+k*.31
-   tmp.position.set(x,Math.sin(g.time*3+i)*.008+.015,z);tmp.scale.setScalar(.972)
+   tmp.position.set(x,Math.sin(g.time*3+i)*.008+.015,z+flash*(.017+.009*Math.sin(i)));tmp.scale.setScalar(.972)
    tmp.rotation.set(.06+flash*.018,-Math.atan2(target.x-x,z-target.z),0,'YXZ');tmp.updateMatrix();allies.setMatrixAt(i,tmp.matrix)
    if(!origins[i])origins[i]=vec()
-   origins[i].set(.144,1.505,-.792).applyMatrix4(tmp.matrix);env.shadow(x,z,1.52,1.31)
+   origins[i].set(.028,1.505,-.792).applyMatrix4(tmp.matrix);if(i<allies.count)env.shadow(x,z,1.52,1.31)
   }
   allies.instanceMatrix.needsUpdate=true
   support.visible=g.tank>0
@@ -282,7 +233,7 @@ export function gear(root,env){
    support.rotation.y=-Math.min(.31,Math.atan2((a?.x||0)+6.17,-(a?.z||-21)-3.52)*.5)
    support.updateMatrix();turret.set(0,1.88,-4.86).applyMatrix4(support.matrix);if(support.visible)env.shadow(-6.17,-3.52,5.34,6.82)
   }
-  supplies(g,pos)
+  supplies(g,pos,flights)
  }
- return {update,charge,muzzle,turret,origins,target,main,allies,support}
+ return {update,charge,flights,muzzle,turret,origins,target,main,allies,support}
 }

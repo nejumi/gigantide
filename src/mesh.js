@@ -47,7 +47,7 @@ export const vec=(x,y,z)=>new V(x,y,z)
 export const light=`
 uniform vec3 fogCol, rimCol,fillCol;
 uniform sampler2D skin;
-uniform float time,flash;
+uniform float time,flash,lite;
 varying vec4 color;
 varying vec3 point,nrm,local;
 vec3 mist(vec3 c, float d){
@@ -87,7 +87,7 @@ export function surface(U,display=false){
   float gr=texture2D(asphalt,uv*2.4).r;
   vec2 b=texture2D(norm,uv*1.76).xy-.5;
   n=normalize(n+vec3(b.x,b.y,b.x)*.27);
-  vec3 wear=texture2D(patina,uv*.89).rgb;
+  vec3 wear=lite>.5?vec3(gr):texture2D(patina,uv*.89).rgb;
   float scr=smoothstep(.41,.63,gr)*smoothstep(.15,.37,g);
   float scuff=smoothstep(.28,.55,wear.g);
   if(color.a>.95&&color.a<1.)g=texture2D(metal,local.xz*.93).g;
@@ -95,7 +95,14 @@ export function surface(U,display=false){
   a*=.78+.33*scuff;
   a+=vec3(.17,.166,.152)*smoothstep(.45,.74,wear.b)*scr;
   if(color.a>.95&&color.a<1.)a=vec3(.22,.25,.27)*(.15+g*2.45);
+  // Fresnel response and a smaller, brighter lobe on exposed metal.
+  float rough=clamp(.81-.37*color.a+.31*(scuff-.5),.24,.91);
   vec3 c=color.a>1.?color.rgb*1.32:shade(a,n,normalize(v),color.a,.32+.49*g+.42*scuff);
+  if(color.a<=1.&&lite<.5){
+   float facing=max(dot(n,normalize(v)),0.);
+   float glint=max(dot(reflect(-normalize(v),n),vec3(-.71,.64,.29)),0.);
+   c+=mix(vec3(.035),a,color.a)*(pow(1.-facing,4.)+pow(glint,8./(rough*rough)))*fillCol;
+  }
   c*=mix(.42,1.,smoothstep(.008,.44,point.y));
   c+=flash*vec3(.22,.102,.032)*max(0.,1.-length(v)*.87)*max(0.,-n.z+.18);
 

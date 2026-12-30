@@ -20,63 +20,42 @@ function decode(raw){
   }
  }))
 }
-function build(parts,big,lod,armor){
- const b=new Builder(),bone=0xac8e6a,hide=0x554a48,fire=0xff5214
+function build(parts,big,lod,heads){
+ const b=new Builder(),bone=0xac8e6a,hide=0x554a48
  const part=(i,j,s=1,k=1)=>{b.joint=j;parts[i][lod](b,s,k)}
- part(big?0:4,0);part(3,3,1,big?1:.83)
- const h=big?1:.83
+ part(big?0:4,0)
+ // Fit the old collar to the new skull and preserve the torso material
+ // independently of arm swings.
+ if(!big)for(let i=0;i<b.p.length;i+=3){
+  b.c[i/3*4+3]=-1.2
+  const y=b.p[i+1]
+  if(y>1.505){
+   const v=cap((y-1.505)/.082,0,1)
+   b.p[i]*=1-.27*v
+   b.p[i+1]=1.505+(y-1.505)*.38
+   b.p[i+2]+=.048*v
+  }
+ }
+ b.joint=3
+ const face=big?heads.titan:heads.infected
+ face[lod](b)
  for(let s of [-1,1]){
-  b.joint=3
-  const eye=s*.059*h
-  b.orb(eye,1.73,-.288*h,.049*h,.022*h,.026*h,0x1b0906,[0,0,s*.3],0,7)
-  b.orb(eye,1.732,-.309*h,.037*h,.012*h,.011*h,fire,[0,0,s*.33],2,7)
-  if(lod<2){
-   b.orb(eye,1.732,-.318*h,.012,.008,.006,0xffdd88,null,3,6)
-   for(let j=0;j<5;j++){
-    const x=s*(.007+j*.012)*h,z=(-.351+j*j*.0018)*h,y=1.73-.071*h
-    b.bar([x,y,z],[x*1.04,y-(j===3?.066:.036+.009*Math.sin(j*4)),z-.003],.008*h,bone,.001,.02,5)
-    b.bar([x,1.73-.19*h,z+.024],[x*.94,1.73-.17*h,z+.014],.006*h,bone,.001,.02,5)
-   }
-  }
+  const start=b.c.length
+  part(big?1:5,s,s)
+  if(!big)for(let i=start+3;i<b.c.length;i+=4)b.c[i]=-.75
+  part(big?2:6,2*s,s)
   if(big){
-   for(let j=0;j<13;j++){
-    const point=t=>[s*(.102+.134*Math.sin(t*2.38)),1.838+.35*t,-.157+.148*t*t]
-    b.bar(point(j/13),point((j+1)/13),.079*(1-j/13),j%2?0xb68a61:0x8f735c,.067*(1-(j+1)/13),.08,9)
-   }
-   for(let j=0;j<4;j++)b.bar([.09*s,1.69-j*.033,-.222],[s*(.191-j*.008),1.755-j*.048,-.077],.036,hide,.002)
-  }
-  part(big?1:5,s,s);part(big?2:6,2*s,s)
-  if(big){
-   b.joint=0
-   for(let j=0;j<5;j++){
-    let x=.302-.023*j,y=1.507-.083*j,z=-.19+j*.003
-    b.bar([s*x,y,z+.053],[s*(x-.122),y-.078,z-.063],.047,bone,.032,.12,9)
-    b.bar([s*(x-.122),y-.078,z-.063],[s*.058,y-.107,z-.072],.032,bone,.003,.12,9)
-    b.bar([s*(x-.144),y-.098,z-.061],[s*.022,y-.13,z-.066],.014,fire,.005,2,7)
-   }
    b.joint=s
-   for(let j=0;j<8;j++){
-    const u=j/7,p=[s*(.258+.259*u),1.597-.089*u,.018+Math.sin(j*14)*.086]
-    b.orb(...p,.118,.108,.093,hide,null,.14,8)
-    b.bar(p,[p[0]+s*(.065+u*.207),p[1]+.265-.155*u,p[2]+.085],.075,bone,.003,.11,8)
+   for(let j=0;j<4;j++){
+    const u=j/3,p=[s*(.304+.181*u),1.573-.037*u,-.046+.049*Math.cos(j*6.1)]
+    b.orb(...p,.095,.105,.123,hide,null,.14,7)
+    b.bar(p,[p[0]+s*(.069+u*.103),p[1]+.196-.091*u,p[2]+.034],.065,hide,.004,.11,7)
    }
    for(let j=0;j<4;j++){
     b.bar([s*.616,.96-j*.12,.021-j*.036],[s*(.872-.02*j),1.083-j*.147,.103-j*.025],.062,hide,.002)
     b.bar([s*.57,.21+(j===0||j===3?.068:0),-.369+j*.063],[s*.467,.143+(j===0||j===3?.068:0),-.4+j*.065],.03,bone,.001)
    }
-  }else if(armor){
-   b.joint=s;b.orb(s*.241,1.477,0,.102,.09,.128,0x464f54,[0,0,s*.27],.7,8)
-   b.joint=0;b.box(s*.1,1.37,-.145,.186,.225,.066,0x484b45,[0,-s*.25,0],lod?0:.015)
-   b.box(s*.098,1.44,-.186,.12,.022,.027,0xeb641d,[0,-s*.25,0])
-   b.joint=3;if(s>0)b.orb(0,1.805,-.113,.147,.122,.167,0x545c5a,[-.11,0,0],.59,10)
   }
- }
- b.joint=3
- b.orb(0,1.73-.14*h,-.264*h,.06*h,.077*h,.042*h,0x240708,null,0,8)
- if(big){
-  b.joint=0
-  b.orb(0,1.26,-.18,.116,.204,.104,fire,null,2.2)
-
  }
  const g=b.build(),inst=new T.InstancedBufferGeometry().copy(g)
  for(let k of ['pose','legA','legB','arm','body','status'])inst.setAttribute(k,new T.InstancedBufferAttribute(new Float32Array(64*4),4))
@@ -101,6 +80,9 @@ const vertex=`
     bend(p.yz,n.yz,vec2(.891,.01),v.x);
   }else{
     if(j==3.){
+      float jaw=(1.-smoothstep(big?1.516:1.565,big?1.587:1.628,p.y))*smoothstep(.14,.23,-p.z);
+      p.y-=jaw*(.006+.009*sin(5.*status.y+body.w*29.)+.014*status.w);
+
       bend(p.yz,n.yz,vec2(1.61,-.13),body.x*-.7-.04+status.w*.18);
       bend(p.xy,n.xy,vec2(0,1.645),body.z*2.4);
     }
@@ -124,38 +106,77 @@ const vertex=`
   gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
  }`
 const fragment=light+`
- varying vec4 info;uniform vec3 core;uniform float freeze;
+ varying vec4 info;uniform sampler2D titan,infected,thorax,outfit;uniform vec3 core;uniform float freeze;
  void main(){
   if(point.y<.005)discard;
   vec3 eye=cameraPosition-point,n=normalize(nrm);
-  vec2 uv=(local.xy+vec2(.5,.6)*local.z)*1.7;
-  vec3 tex=texture2D(skin,uv).rgb;
-  float big=step(2.99,info.x)*(1.-step(3.5,info.x))+step(4.9,info.x);
-  float g=dot(tex,vec3(.39,.41,.2));
+  float big=(info.x==3.||info.x==5.)?1.:0.;
   vec3 tint=info.x==5.?core:(info.x==4.?vec3(.45,1.,.07):info.x==6.?vec3(.09,.73,1.):info.x==7.||info.x==9.?vec3(1.,.062,.51):info.x==8.?vec3(.76,.16,1.):vec3(1.,.21,.052));
-  vec3 base=mix(vec3(.73,.67,.56),vec3(.43,.397,.389),big);
-  float edge=.035*sin(local.x*65.+local.z*18.)+.043*g;
-  if(big<.5){
-    if(local.y<.998+edge&&abs(local.x)<.252)base=local.y<.23?vec3(.15,.135,.123):vec3(.22,.26,.286);
-    if(local.y>1.001+edge&&local.y<1.49+edge&&abs(local.x)<.285&&local.z>-.12+edge*.32)
-       base=mix(vec3(.176,.234,.26),vec3(.53,.19,.081),step(.6,info.y));
-    if(info.x==1.)base*=vec3(1.3,.61,.46);
-  }
-  vec3 albedo=color.a<0.?base*(.33+tex*1.55)*color.r:color.rgb*(.55+tex);
-  vec3 N=normalize(n+vec3(dFdx(g),dFdy(g),0.)*.52);
-  vec3 c=shade(albedo,N,normalize(eye),max(.05,color.a),.26+g*1.16);
-  if(color.a<0.){
+  vec3 c;
+  if(color.a< -1.5){
+    vec2 a=color.xz,b=color.yz;
+    float side=clamp(-color.a-2.,0.,1.);
+    vec3 face=big>.5?mix(texture2D(titan,a).rgb,texture2D(titan,b).rgb,side):mix(texture2D(infected,a).rgb,texture2D(infected,b).rgb,side);
+    float e=pow(1.-clamp(dot(n,normalize(eye)),0.,1.),3.);
+    float key=max(0.,dot(n,vec3(.68,.48,-.54)));
+    float shine=pow(max(0.,dot(reflect(-normalize(eye),n),vec3(.48,.68,.54))),25.);
+    c=face*(.71+.26*fillCol+.83*key*rimCol+.135*n.y)+fillCol*shine*.113+e*(rimCol*.19+fillCol*.11);
+    vec2 uvEye=vec2(abs(a.x*1536.-(big>.5?383.:342.))-(big>.5?101.:114.),a.y*1024.-(big>.5?614.:675.));
+    float lens=length(uvEye*vec2(.82,1.));
+    float light=1.-smoothstep(5.,21.,lens);
+    float embers=smoothstep(.158,.51,face.r-face.b)*big;
+    c+=tint*(embers*.69+(light*1.19+.49*exp(-lens*.03))*(1.-side));
+    c*=.76+.24*smoothstep(1.36,1.59,local.y);
+  }else{
+   vec2 uv=(local.xy+vec2(.5,.6)*local.z)*1.7;
+   vec3 tex=texture2D(skin,uv).rgb;
+   float g=dot(tex,vec3(.39,.41,.2));
+   vec3 base=mix(vec3(.86,.78,.69),vec3(.43,.397,.389),big);
+   float edge=.035*sin(local.x*65.+local.z*18.)+.043*g;
+   if(big<.5){
+     if(local.y<.998+edge&&abs(local.x)<.252)base=local.y<.23?vec3(.15,.135,.123):vec3(.22,.26,.286);
+     if(local.y>1.001+edge&&local.y<1.49+edge&&abs(local.x)<.285&&local.z>-.12+edge*.32)
+        base=mix(vec3(.176,.234,.26),vec3(.53,.19,.081),step(.6,info.y));
+     if(info.x==1.)base*=vec3(1.3,.61,.46);
+   }
+   vec3 albedo=color.a<0.?base*(.33+tex*1.55)*color.r:color.rgb*(.55+tex);
+   vec3 N=normalize(n+vec3(dFdx(g),dFdy(g),0.)*.52);
+   c=shade(albedo,N,normalize(eye),max(.05,color.a),.26+g*1.16);
+   if(color.a<0.){
+    float wet=smoothstep(.3,.6,g);
+    float fresnel=pow(1.-min(1.,abs(dot(N,normalize(eye)))),3.);
+    c+=fillCol*fresnel*(.16+.28*wet)+rimCol*.15*wet*max(N.x,0.);
     float v=length((local-vec3(0,1.285,-.205))*vec3(1.,.65,1.));
     float crack=(1.-smoothstep(.05,.21,g))*(.57+.43*sin(13.*local.y+27.*local.x));
-    if(big>.5||info.x==4.||info.x>5.)c+=tint*((1.-smoothstep(.04,.42,v))*.75+crack*1.27);
-    float eyes=length(vec3(abs(local.x)-.054,local.y-1.73,(local.z+.31-.053*(1.-big))*.55));
-    c+=tint*max(0.,1.-eyes*14.)*.62;
-  }else if(color.a>1.){
-   c=color.a>2.5?mix(tint,vec3(1.),.77):tint*1.52;
-   if(color.a>2.1&&local.y<1.5){
-    float h=texture2D(skin,uv*1.86+vec2(0.,.08*time)).r;
-    float center=1.-smoothstep(.012,.111,length((local.xy-vec2(0,1.27))*vec2(1.,.55)));
-    c=2.4*tint*max(0.,.82-h)+vec3(1.52,.83,.47)*center*(.6+1.74*h);
+    if(big>.5||info.x==4.||info.x>5.)c+=tint*((1.-smoothstep(.04,.42,v))*.75+crack*(1.55+.45*sin(time*4.+info.y*7.)));
+    if(big>.5){
+     vec2 chest=vec2(.5-local.x*1.18,.5+(local.y-1.252)*1.21);
+     vec3 scales=texture2D(thorax,clamp(chest,.003,.997)).rgb;
+     float f=(1.-smoothstep(.29,.422,abs(local.x)))*(1.-smoothstep(.27,.39,abs(local.y-1.265)))*smoothstep(.031,.15,-local.z);
+     float glow=smoothstep(.17,.69,scales.r-scales.b);
+     vec3 lava=scales*(.8+.34*max(n.y,0.)+.41*max(n.x,0.))*color.r;
+     lava+=tint*glow*(.58+.31*sin(time*4.));
+     c=mix(c,lava,f);
+    }else if(color.a< -1.1){
+     bool heavy=info.x==2.||info.x==6.;
+     vec2 suitUV=vec2((heavy?.75:.25)-clamp(local.x*1.04,-.234,.234),clamp((local.y-.88)/.696,.005,.99));
+     vec3 coat=texture2D(outfit,suitUV).rgb;
+     coat*=.82+.24*info.y;
+     vec3 sun=.79+.24*fillCol+.46*rimCol*max(n.x,0.);
+     if(info.x==1.)coat*=vec3(1.27,.68,.59);
+     c=mix(c,coat*sun*(.48+.52*color.r),smoothstep(-.11,.05,-local.z));
+    }else if(color.a>-.85){
+     // Differentiate exposed flesh from the darker, creased sleeves.
+     vec3 skinTone=vec3(.58,.48,.411)*(.58+tex*1.76);
+     vec2 sleeve=vec2(.31+.61*local.z+.13*local.x,.39+(local.y-1.4)*1.01+.24*abs(local.x)-.33*local.z);
+     vec3 cloth=texture2D(outfit,clamp(sleeve,vec2(.15,.09),vec2(.433,.72))).rgb*(.85+tex*1.39);
+     if(info.x==1.)cloth*=vec3(1.72,.79,.53);
+     if(info.x==2.||info.x==6.)cloth*=vec3(.71,.88,1.);
+     float torn=smoothstep(1.25,1.29,local.y+edge+g*.13);
+     vec3 key=vec3(.56)+.29*fillCol+.62*max(0.,n.x)*rimCol+.21*n.y;
+     c=mix(skinTone,cloth,torn)*key*color.r+rimCol*(.091*fresnel+.21*max(0.,dot(n,vec3(.53,.57,-.74))));
+
+    }
    }
   }
   c=mix(c,vec3(.42,.87,1.),freeze*.4)+vec3(.65,.33,.15)*info.w*.3;
@@ -187,10 +208,10 @@ function carapace(type){
  }
  return b.build()
 }
-export function makeCast(root,U,bin){
+export function makeCast(root,U,bin,heads){
  const models=[],parts=decode(bin),mat=new T.ShaderMaterial({uniforms:U,vertexShader:vertex,fragmentShader:fragment})
- for(let k=0;k<3;k++)for(let lod=0;lod<3;lod++){
-  let g=build(parts,k===2,lod,k===1),m=new T.Mesh(g,mat)
+ for(let k=0;k<2;k++)for(let lod=0;lod<3;lod++){
+  let g=build(parts,k===1,lod,heads),m=new T.Mesh(g,mat)
   m.frustumCulled=false;g.instanceCount=0;models.push(m);root.add(m)
  }
  const plates={},tmp=new T.Object3D(),skin=surface(U)
@@ -205,8 +226,8 @@ export function makeCast(root,U,bin){
   for(const u of game.units){
    const boss=u.type===5,big=boss||u.type===3
    const dist=-u.z/u.scale
-   let lod=boss?(low?1:0):dist<(low?3.4:5.15)?0:dist<(low?7.8:12.5)?1:2
-   const g=models[(big?6:u.type===2||u.type===6?3:0)+lod].geometry,j=g.instanceCount++,a=g.attributes
+   let lod=boss?(low?1:0):dist<(low?2.9:4.55)?0:dist<(low?6.3:10.1)?1:2
+   const g=models[(big?3:0)+lod].geometry,j=g.instanceCount++,a=g.attributes
    const clip=boss?(u.speed?clips.walk:clips.idle):clips.jog,t=((u.speed?u.step:game.time*.44)%1)*clip.length,k=Math.floor(t)
    for(let i=0;i<12;i++)track[i]=T.MathUtils.lerp(clip[k][i],clip[(k+1)%clip.length][i],t-k)*.001
    const flash=u.hit/.105,die=cap(u.death/(boss?1.46:.44),0,1)

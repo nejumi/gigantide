@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {Game,Lane,space,cap,places} from './game.js'
+import {figures} from './figures.js'
 import {makeCast} from './cast.js'
 import {world} from './world.js'
 import {gear} from './gear.js'
@@ -154,7 +155,7 @@ function inputs(dt,frame){
   const s=+(keys.has('KeyD')||keys.has('ArrowRight'))-+(keys.has('KeyA')||keys.has('ArrowLeft'))
   pcX+=(s*(ui.width+.055)-pcX)*(1-Math.exp(-dt*14))
   position.set(pcX,ui.height,0)
-  cam.position.copy(position);cam.rotation.set(-.066+lookY,lookX,0,'YXZ')
+  cam.position.copy(position);cam.rotation.set(-.014+lookY,lookX,0,'YXZ')
  }
  const value=lane.move(position.x,dt)
  ui.choice=value+1
@@ -187,8 +188,8 @@ function loop(t,frame){
  draw(dt)
 }
 function draw(dt){
- const flash=fx.update(ui.state==='run'?dt:0,game,ui.low)
- env.update(game,flash);kit.update(game,position,dt,flash);cast(game,ui.low);hud.update(game,position,ui);renderer.render(scene,cam)
+ const flash=fx.update(ui.state==='run'?dt:0,game,ui.low,position)
+ env.update(game,flash,ui.low);kit.update(game,position,dt,flash);cast(game,ui.low);hud.update(game,position,ui);renderer.render(scene,cam)
 }
 function key(e,down){
  if(ui.vr||ui.state==='home')return
@@ -202,19 +203,20 @@ function key(e,down){
  if(e.code==='KeyC')lookX=lookY=0
 }
 async function boot(){
- scene=new T.Scene();rig=new T.Group();cam=new T.PerspectiveCamera(60,1,.045,280);rig.add(cam);scene.add(rig)
+ scene=new T.Scene();rig=new T.Group();cam=new T.PerspectiveCamera(60,1,.045,560);rig.add(cam);scene.add(rig)
  renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'})
  renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor')
  document.body.append(renderer.domElement);size()
- const tex={}
- await Promise.all(['diff','nor_gl','bay','worlds','hide','metal','patina'].map(async name=>{
+ const tex={cities:JSON.parse(new TextDecoder().decode(files('cities.json')))}
+ await Promise.all(['diff','nor_gl','bay','worlds','infected','outfit','guard','titan','core','crossing','canal','station','hide','metal','patina'].map(async name=>{
   const url=URL.createObjectURL(new Blob([files(name+'.jpg')],{type:'image/jpeg'}))
   const t=tex[name]=await new T.TextureLoader().loadAsync(url);URL.revokeObjectURL(url)
-  if(['diff','nor_gl','hide','metal','patina'].includes(name))t.wrapS=t.wrapT=T.RepeatWrapping
+  if(['diff','nor_gl','hide','metal','patina','station'].includes(name))t.wrapS=t.wrapT=T.RepeatWrapping
   t.anisotropy=name==='diff'?4:2
  }))
  await document.fonts.load('32px Anton')
- env=world(scene,tex);cast=makeCast(scene,env.U,files('cast.bin'));kit=gear(scene,env);hud=headsUp(scene)
+ const castings=figures(files('figures.bin'))
+ env=world(scene,tex);cast=makeCast(scene,env.U,files('cast.bin'),castings);kit=gear(scene,env,castings.guards);hud=headsUp(scene)
  fx=effects(scene,kit,hud,audio,buzz);audio.volume(settings.volume/100);audio.music(settings.music/100)
  reset();cam.position.copy(position)
  // Prepare both static and instanced shader variants before a tracked session.

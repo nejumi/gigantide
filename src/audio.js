@@ -76,7 +76,16 @@ export function makeAudio(files,seconds=0){
    sample('shatter',.36,.78,lane*.49,.091)
   }else if(k==='roar')sample('roar',1.78)
   else if(k==='move')wave(536,294,.101,.151)
+  else if(k==='swoop'){
+   const air=ac.createBufferSource(),filter=ac.createBiquadFilter(),gain=ac.createGain(),pan=ac.createStereoPanner()
+   air.buffer=noise;filter.type='bandpass';filter.Q.value=1.48
+   filter.frequency.setValueAtTime(335,t);filter.frequency.exponentialRampToValueAtTime(5190,t+.51)
+   gain.gain.setValueAtTime(.02,t);gain.gain.exponentialRampToValueAtTime(.59,t+.485);gain.gain.exponentialRampToValueAtTime(.001,t+.55)
+   pan.pan.setValueAtTime(lane*.73,t);pan.pan.linearRampToValueAtTime(.06,t+.5)
+   air.connect(filter).connect(gain).connect(pan).connect(master);air.start(t);air.stop(t+.56)
+  }
   else if(k==='up'||k==='finish'){
+   if(k==='up'){wave(7390,860,.173,.73,'noise');wave(191,49,.24,.54)}
    sample('shatter',.94,1.05+Math.random()*.12,lane*.44)
    wave(505,926,.28,.24,'sine',.051);wave(915,1525,.38,.161,'sine',.14)
    if(n===1)for(let i=0;i<2;i++)sample('shot',.44,1.06+i*.28,.61*(2*i-1),.196+i*.083,0,.128)

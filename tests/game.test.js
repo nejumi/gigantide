@@ -198,3 +198,27 @@ test('The last reserve shield bearer stays shootable after supply expiry and die
   assert.equal(events.at(-1)[0],'finish')
  }
 })
+test('Each of eight places loops, preserving four boss patterns and finite timings',()=>{
+ const names=new Set()
+ for(let level=0;level<16;level++){
+  const g=new Game(()=>{},1,2026,level)
+  g.start();g.units=[];g.part=2;g.row=0;g.load()
+  assert.equal(g.place,level%8)
+  assert.equal(g.family,level%4)
+  names.add(g.title)
+  assert.ok(g.theme>=0&&g.theme<=3)
+  assert.equal(g.boss.scale,[5.7,6.05,6.45,7.05][level%4])
+  g.armor=80;tick(g,3,0)
+  assert(Number.isFinite(g.strike))
+ }
+ assert.equal(names.size,8)
+})
+test('A flying weapon carries its previous model and opening it twice gives no extra points',()=>{
+ const events=[],g=new Game((k,a)=>{if(k==='reward')events.push(a)})
+ g.start()
+ const box=g.crates[1]
+ box.hp=0;g.reward(box);g.reward(box)
+ assert.equal(events.length,1)
+ assert.equal(events[0].previous,0)
+ assert.equal(g.gun,1);assert.equal(g.boxes,1)
+})

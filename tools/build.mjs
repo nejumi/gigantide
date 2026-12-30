@@ -9,7 +9,9 @@ const asset = name => readFileSync('assets/' + name).toString('base64')
 
 // Enumerate runtime assets explicitly. Local captures and drafts stay out.
 const files = [
-  'battle.mp3','bay.jpg','blast.mp3','cast.bin','diff.jpg','hide.jpg',
+  'battle.mp3','bay.jpg','blast.mp3','cast.bin',
+  'outfit.jpg','guard.jpg','infected.jpg','titan.jpg','core.jpg','figures.bin',
+  'cities.json','canal.jpg','station.jpg','crossing.jpg','diff.jpg','hide.jpg',
   'metal.jpg','nor_gl.jpg','patina.jpg','roar.mp3','shatter.mp3','shot.mp3','worlds.jpg'
 ]
 const data = Object.fromEntries(files.map(name => [name,asset(name)]))

@@ -64,7 +64,7 @@ export function headsUp(root){
    const list=[-1,0,1].map(l=>{let box=g.crates.find(v=>v.lane===l&&v.hp>0)
     if(practice)return side(l)
     return g.nearest(l)?'迎撃':box?rewardName(box,g):'完了'})
-   hud.m.position.set(dx,eye-(vr?1.32:1.986),-3.71)
+   hud.m.position.set(dx,eye-(vr?1.32:1.76),-3.71)
    hud.m.rotation.x=.29
    hud.refresh([g.hp,g.team,g.armor,bonus,g.gun,g.lane,practice,...list,Math.round(p.x/width*20)].join(),(r,t)=>{
     for(let j=0;j<3;j++){
@@ -88,8 +88,8 @@ export function headsUp(root){
    const sec=Math.ceil(g.duration-g.elapsed+(g.rows.length-g.row-1)*g.duration+5)
    status.refresh([g.level,g.part,g.row,g.score,Math.round(boss?.hp||0),boss?sec:0].join(),(r,t)=>{
     r(0,6,900,98,'#05121dea');r(0,6,7,98,boss?red:ice)
-    t(boss?bosses[g.place]:fmt(g.level+1)+'   '+g.title,31,58,32,white,'left')
-    t(boss?Math.ceil(boss.hp)+'   /   '+sec+'秒':'区間 '+(g.part+1)+'    '+(g.row+1)+' / '+g.rows.length,457,58,32,boss?amber:ice)
+    t(boss?bosses[g.place]:fmt(g.level+1)+'   '+g.title,26,58,g.title.length>8?26:29,white,'left')
+    t(boss?Math.ceil(boss.hp)+'   /   '+sec+'秒':'区間 '+(g.part+1)+'    '+(g.row+1)+' / '+g.rows.length,508,58,30,boss?amber:ice)
     t(String(g.score).padStart(6,'0'),869,63,52,white,'right','Anton')
     r(0,104,900,9,'#061728');r(0,104,900*(boss?boss.hp/boss.max:(g.row+1)/g.rows.length),9,boss?red:ice)
    })
@@ -129,12 +129,12 @@ export function headsUp(root){
   let next=state==='break',dead=state==='lost',paused=state==='pause',pick=next&&g.part===2
   let title=paused?'一時停止':dead?'防衛線を突破された':pick?g.title+'　防衛成功':next?'区間突破':g.title
   let btn=vr?'A  または トリガー':'SPACE'
-  const lines=paused?[reason||'中央の立ち位置を確認してください',vr?'X で正面と中央を設定し直す':'A・D 長押しで移動　離すと中央','再開']:dead?['撃破 '+g.kills+'　 横移動 '+g.moves+'　 回避 '+g.dodges,'自己ベスト  '+best,'再挑戦']:pick?['次の戦場　'+places[(g.place+1)%4]+(vr?'　 左右移動で装備選択':'　 A・D 長押しで装備選択'),vr?'左右に移動して選ぶ':'A・D を押したまま選ぶ','次の戦場へ']:next?['撃破 '+g.kills+'　 横移動 '+g.moves+'　 回避 '+g.dodges,'耐久 ＋15　　次は '+names[g.part+1],'次の区間へ']:['周囲と境界を確認し、中央に立って正面を向く','左右 '+Math.round(width*100)+' cm の横移動で射線を変更','中央を設定して練習']
+  const lines=paused?[reason||'中央の立ち位置を確認してください',vr?'X で正面と中央を設定し直す':'A・D 長押しで移動　離すと中央','再開']:dead?['撃破 '+g.kills+'　 横移動 '+g.moves+'　 回避 '+g.dodges,'自己ベスト  '+best,'再挑戦']:pick?['次の戦場　'+places[(g.place+1)%places.length]+(vr?'　 左右移動で装備選択':'　 A・D 長押しで装備選択'),vr?'左右に移動して選ぶ':'A・D を押したまま選ぶ','次の戦場へ']:next?['撃破 '+g.kills+'　 横移動 '+g.moves+'　 回避 '+g.dodges,'耐久 ＋15　　次は '+names[g.part+1],'次の区間へ']:['周囲と境界を確認し、中央に立って正面を向く','左右 '+Math.round(width*100)+' cm の横移動で射線を変更','中央を設定して練習']
   if(!vr&&!next&&!dead&&!paused)lines.splice(0,3,'A・D 長押しで移動　離すと中央','敵を迎撃し、補給箱を 0 まで撃って強化','迎撃を開始')
   modal.m.position.set(dx,eye-.035,-3.62)
   modal.refresh([state,choice,reason,g.part,g.level,g.score,vr,width].join(),(r,t)=>{
    r(0,0,1280,680,'#04111df7');r(0,0,1280,8,dead?red:ice)
-   t('B R E A K L I N E     /     '+fmt(g.level+1)+'     '+String(g.score).padStart(6,'0'),640,67,33,ice)
+   t('G I G A N T I D E     /     '+fmt(g.level+1)+'     '+String(g.score).padStart(6,'0'),640,67,33,ice)
    t(title,640,168,76,white)
    t(lines[0],640,284,42,white)
    if(pick){

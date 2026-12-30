@@ -1,8 +1,9 @@
-export const places=['湾岸大橋','ネオン首都高','白嶺ダム','火砕峡谷']
+export const places=['レインボーブリッジ','渋谷スクランブル','東京駅丸の内','道頓堀・戎橋','湾岸大橋','ネオン首都高','白嶺ダム','火砕峡谷']
 export const colors=['#ff9249','#4ce3ff','#59ffd3','#ffd36a','#c58aff']
 export const weapons=['アサルト','バルカン','レールガン','電撃砲','散弾砲','炸裂砲','熱線砲']
 export const perks=['火力 ＋15%','増援 ＋2人','戦車を配備']
-export const bosses=['熔核の巨神','雷鳴の巨神','氷冠の巨神','灼熱の巨神']
+export const themes=[0,1,0,1,0,1,2,3]
+export const bosses=['海鳴の巨神','閃光の巨神','赤銅の巨神','狂宴の巨神','熔核の巨神','雷鳴の巨神','氷冠の巨神','灼熱の巨神']
 export const foes=['感染者','疾走種','装甲種','破砕種','爆裂種','巨神','重盾種','分裂種','鼓舞種','幼体']
 export const upgrades={
  pair:['増援 ＋2',1],squad:['増援 ＋4',1],double:['部隊 ×2',1],
@@ -63,7 +64,7 @@ export class Game {
   this.state='ready';this.sector(-1)
  }
  sector(perk){
-  this.place=this.level%4;this.coeff=(1+.029*Math.min(this.level,10))*[.81,1,1.135][this.mode]
+  this.place=this.level%places.length;this.theme=themes[this.place];this.family=this.level%4;this.coeff=(1+.029*Math.min(this.level,10))*[.81,1,1.135][this.mode]
   this.hp=100;this.armor=0;this.team=perk===1?3:1;this.tank=+(perk===2);this.gun=0;this.attack=perk===0?1.15:1
   this.part=0;this.units=[];this.crates=[];this.lane=0;this.threat=0;this.elapsed=0;this.row=0
   this.heat=0;this.streak=this.streakLeft=this.shell=this.frozen=this.rapid=this.fire=0
@@ -131,7 +132,7 @@ export class Game {
   this.refreshCargo()
   const boss=this.part===2
   if(boss&&!this.row){
-   this.spawn(5,0,0,31,0,Math.round((1100+Math.min(this.level,6)*18)*this.coeff),[5.7,6.05,6.45,7.05][this.place])
+   this.spawn(5,0,0,31,0,Math.round((1100+Math.min(this.level,6)*18)*this.coeff),[5.7,6.05,6.45,7.05][this.family])
    this.strike=3.28;this.slams=0;this.emit('roar')
   }
   const count=Math.round(n*(this.mode===0?.91:1))
@@ -216,7 +217,7 @@ export class Game {
   if(c.opened!=null)return
   c.opened=this.time;c.gain=countGain(c.kind,this.team);this.boxes++;this.score+=150;let k=c.kind
   if(k==='pair'||k==='squad'||k==='double')this.team=Math.min(12,k==='double'?this.team*2:this.team+(k==='pair'?2:4))
-  if(k in gun){this.gun=gun[k];this.heat=0}
+  if(k in gun){c.previous=this.gun;this.gun=gun[k];this.heat=0}
   if(k==='boost')this.attack+=.2
   if(k==='tank')this.tank=Math.min(3,this.tank+1)
   if(k==='heal'){this.armor=Math.min(80,this.armor+Math.max(0,this.hp+35-100));this.hp=Math.min(100,this.hp+35)}
@@ -297,14 +298,14 @@ export class Game {
     u.speed=u.z< -9.8?1.65:0
     this.strike-=dt
     if(!this.warning&&this.strike<=0){
-     const twin=(this.place===3||this.place===1)&&(this.slams%2===1)
+     const twin=(this.family===3||this.family===1)&&(this.slams%2===1)
      const other=this.lane!==0?-this.lane:(this.slams%4===1?-1:1)
      this.warning={lane:this.lane,other:twin?other:9,left:[3.2,2.65,2.35][this.mode]+(twin?.65:0)};this.emit('warn')
     }
     if(this.warning&&(this.warning.left-=dt)<=0){
      this.slams++;if(this.lane===this.warning.lane||this.lane===this.warning.other)this.damage(38)
      else {this.dodges++;this.score+=350;this.rapid=Math.max(2.2,this.rapid);this.emit('dodge')}
-     if(this.warning.other!==9)this.emit('slam',this.warning.other);this.emit('slam',this.warning.lane);this.warning=null;this.strike=[5.2,4,4.6,3.4][this.place]
+     if(this.warning.other!==9)this.emit('slam',this.warning.other);this.emit('slam',this.warning.lane);this.warning=null;this.strike=[5.2,4,4.6,3.4][this.family]
     }
    }
    if(herald&&!giant&&u!==herald&&Math.abs(u.z-herald.z)<3.8)delta*=1.18
